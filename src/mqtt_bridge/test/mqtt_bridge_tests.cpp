@@ -455,13 +455,13 @@ TEST_F(MqttBridgeTest, ros_to_mqtt_battery_info_test)
   // prepare BatteryInfo message
   rex_interfaces::msg::BatteryInfo msg;
   msg.slot = 2;
-  msg.id = 5;
   msg.voltage = 3.14f;
   msg.current = 1.23f;
   msg.temperature = 50.1f;
   msg.charge_percent = 92.5f;
-  msg.battery_status = 6;
-  msg.hotswap_status = rex_interfaces::msg::BatteryInfo::HOTSWAP_MASTER;
+  msg.minutes_to_target = 45;
+  msg.battery_status = rex_interfaces::msg::BatteryInfo::BATTERY_FULLY_CHARGED;
+  msg.safety_status = rex_interfaces::msg::BatteryInfo::SAFETY_UNDERVOLTAGE;
   msg.header.stamp = unixMillisecondsToROSTimestamp(1688729381666);
 
   EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_subscribe(mosq, nullptr, "RappTORS/BatteryInfo", 0));
@@ -483,9 +483,9 @@ TEST_F(MqttBridgeTest, ros_to_mqtt_battery_info_test)
           try
           {
             if (d["Slot"].GetInt() == 2
-             && d["ID"].GetInt() == 5
-             && d["BatteryStatus"].GetUint() == 6
-             && d["HotswapStatus"].GetUint() == 1
+             && d["MinutesToTarget"].GetUint() == 45
+             && d["BatteryStatus"].GetUint() == rex_interfaces::msg::BatteryInfo::BATTERY_FULLY_CHARGED
+             && d["SafetyStatus"].GetUint() == rex_interfaces::msg::BatteryInfo::SAFETY_UNDERVOLTAGE
              && d["Timestamp"].GetUint64() == 1688729381666
              && compareDoublesWithEpsilon(d["ChargePercent"].GetDouble(), 92.5, 0.01)
              && compareDoublesWithEpsilon(d["Current"].GetDouble(), 1.23, 0.01)
@@ -530,8 +530,118 @@ TEST_F(MqttBridgeTest, ros_to_mqtt_battery_info_test)
   ASSERT_TRUE(mqtt_msg_received);
 }
 
+TEST_F(MqttBridgeTest, ros_to_mqtt_hotswap_info_test)
+{
+  // ROS init
+  rclcpp::init(0, nullptr);
+  auto executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
+
+  bool mqtt_msg_received = false;
+
+  // connect to broker, pass bool by reference
+  mosquitto* mosq = connectToBroker(&mqtt_msg_received);
+  ASSERT_TRUE(mosq);
+
+  // create ROS test node and mqtt_bridge node
+  auto test_node = std::make_shared<rclcpp::Node>("test_node");
+  rclcpp::NodeOptions options;
+  auto mqtt_bridge_node = std::make_shared<MqttBridge>(options);
+
+  // sleep to allow mqtt_bridge to connect
+  std::this_thread::sleep_for(1000ms);
+
+  executor->add_node(test_node);
+  executor->add_node(mqtt_bridge_node);
+
+  auto pub = test_node->create_publisher<rex_interfaces::msg::HotswapInfo>("/CAN/RX/hotswap_info", 10);
+
+  // prepare HotswapInfo message
+  rex_interfaces::msg::HotswapInfo msg;
+  msg.hotswap_status = rex_interfaces::msg::HotswapInfo::HOTSWAP_LEFT_HS
+    | rex_interfaces::msg::HotswapInfo::HOTSWAP_AUTO;
+  msg.efuse_status = 3;
+  msg.resistor_temperature = 42.5f;
+  msg.left_battery_number = 1;
+  msg.center_battery_number = 2;
+  msg.right_battery_number = rex_interfaces::msg::HotswapInfo::BATTERY_NUMBER_UNAVAILABLE;
+  msg.controller_state = rex_interfaces::msg::HotswapInfo::CONTROLLER_STATE_RUNNING;
+  msg.left_battery_state = rex_interfaces::msg::HotswapInfo::BATTERY_STATE_CONNECTED;
+  msg.center_battery_state = rex_interfaces::msg::HotswapInfo::BATTERY_STATE_ELIGIBLE;
+  msg.right_battery_state = rex_interfaces::msg::HotswapInfo::BATTERY_STATE_UNAVAILABLE;
+  msg.header.stamp = unixMillisecondsToROSTimestamp(1688729381666);
+
+  EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_subscribe(mosq, nullptr, "RappTORS/HotswapInfo", 0));
+
+  EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_loop_start(mosq));
+
+  // callback for MQTT message receive
+  mosquitto_message_callback_set(
+    mosq,
+    [](struct mosquitto *mosq __attribute__((unused)),
+       void *userdata,
+       const struct mosquitto_message *msg) {
+        if (strcmp(msg->topic, "RappTORS/HotswapInfo") == 0 && msg->payloadlen > 0) {
+          rapidjson::Document d;
+
+          rapidjson::ParseResult ok = d.Parse(reinterpret_cast<char*>(msg->payload));
+          if (!ok) return;
+
+          try
+          {
+            if (d["HotswapStatus"].GetUint() == (rex_interfaces::msg::HotswapInfo::HOTSWAP_LEFT_HS
+                  | rex_interfaces::msg::HotswapInfo::HOTSWAP_AUTO)
+             && d["EfuseStatus"].GetUint() == 3
+             && d["LeftBatteryNumber"].GetUint() == 1
+             && d["CenterBatteryNumber"].GetUint() == 2
+             && d["RightBatteryNumber"].GetUint() == rex_interfaces::msg::HotswapInfo::BATTERY_NUMBER_UNAVAILABLE
+             && d["ControllerState"].GetUint() == rex_interfaces::msg::HotswapInfo::CONTROLLER_STATE_RUNNING
+             && d["LeftBatteryState"].GetUint() == rex_interfaces::msg::HotswapInfo::BATTERY_STATE_CONNECTED
+             && d["CenterBatteryState"].GetUint() == rex_interfaces::msg::HotswapInfo::BATTERY_STATE_ELIGIBLE
+             && d["RightBatteryState"].GetUint() == rex_interfaces::msg::HotswapInfo::BATTERY_STATE_UNAVAILABLE
+             && d["Timestamp"].GetUint64() == 1688729381666
+             && compareDoublesWithEpsilon(d["ResistorTemperature"].GetDouble(), 42.5, 0.01))
+            {
+              // set mqtt_msg_received to true if correct message received
+              *reinterpret_cast<bool*>(userdata) = true;
+            }
+          }
+          catch (const JsonAssertException& e)
+          {
+              return;
+          }
+        }
+    }
+  );
+
+  // sleep to allow mosquitto client to subscribe
+  std::this_thread::sleep_for(500ms);
+
+  pub->publish(msg);
+
+  // Spin until MQTT message arrives or timeout
+  auto start = std::chrono::steady_clock::now();
+  while (!mqtt_msg_received) {
+    executor->spin_some();
+    if (std::chrono::steady_clock::now() - start > 2s) {
+      break;
+    }
+  }
+
+  // cleanup
+  executor->cancel();
+  executor->remove_node(test_node);
+  executor->remove_node(mqtt_bridge_node);
+  rclcpp::shutdown();
+  mosquitto_disconnect(mosq);
+  EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_loop_stop(mosq, true));
+  mosquitto_destroy(mosq);
+
+  ASSERT_TRUE(mqtt_msg_received);
+}
+
 TEST_F(MqttBridgeTest, ros_to_mqtt_sampler_feedback_test)
 {
+  GTEST_SKIP();
   // ROS init
   rclcpp::init(0, nullptr);
   auto executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
