@@ -13,7 +13,7 @@
 #include <can_msgs/msg/frame.hpp>
 #include "rex_interfaces/msg/wheels.hpp"
 #include "rex_interfaces/msg/rover_status.hpp"
-#include "rex_interfaces/msg/battery_info.hpp"
+#include "rex_interfaces/msg/black_mushroom.hpp"
 
 extern "C"
 {
@@ -28,7 +28,7 @@ extern "C"
 using VescMotorMsg = rex_interfaces::msg::VescMotorCommand;
 using WheelsMsg = rex_interfaces::msg::Wheels;
 using RoverStatusMsg = rex_interfaces::msg::RoverStatus;
-using BatteryInfoMsg = rex_interfaces::msg::BatteryInfo;
+using BlackMushroomMsg = rex_interfaces::msg::BlackMushroom;
 using CanFrame = can_msgs::msg::Frame;
 
 /**
@@ -91,11 +91,10 @@ private:
      */
     void handleRoverStatus(const RoverStatusMsg::ConstSharedPtr &msg);
     /**
-     * @brief Callback for battery and BMS information.
-     * Monitors the 'drive_stop' for black mushroom.
-     * @param msg Battery health and status metrics.
+     * @brief Callback for the black mushroom (physical emergency button) state.
+     * @param msg True when the black mushroom is pressed.
      */
-    void handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg);
+    void handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg);
 
     /**
      * @brief Sends a command to all VESC drive motors to set current to 0.0A.
@@ -109,7 +108,7 @@ private:
 	void setWheelsOrigin();
     /**
      * @brief Main logic for state transitions.
-     * Evaluates RoverStatus, BatteryInfo, and CommunicationState to update mState.
+     * Evaluates RoverStatus, black mushroom state, and CommunicationState to update mState.
      */
 	void setCorrectState();
     /**
@@ -130,12 +129,12 @@ private:
     rclcpp::Publisher<CanFrame>::SharedPtr mRawCanPub;	             /**< Publisher for raw CAN messages. */
 	rclcpp::Subscription<WheelsMsg>::SharedPtr mSetMotorVelSub;      /**< Subscriber for motor velocity messages. */
 	rclcpp::Subscription<RoverStatusMsg>::SharedPtr mRoverStatusSub; /**< Subscriber for system status. */
-    rclcpp::Subscription<BatteryInfoMsg>::SharedPtr mBatteryInfoSub; /**< Subscriber for BMS data. */
+    rclcpp::Subscription<BlackMushroomMsg>::SharedPtr mBlackMushroomSub;      /**< Subscriber for black mushroom state. */
 
     // --- Internal State ---
     WheelsMsg::ConstSharedPtr mLastSentFrame;                        /**< Buffer for the last processed wheel command. */
     RoverStatusMsg::ConstSharedPtr mLastRoverStatus;                 /**< Buffer for the last received system status. */
-    BatteryInfoMsg::ConstSharedPtr mLastBatteryInfo;                 /**< Buffer for the last received battery info. */
+    bool mBlackMushroomPressed = false;                              /**< Last received black mushroom state. */
 
 	State mState;                                                    /**< Current internal FSM state. */
     bool mNeedsCalibration = true;                                   /**< Workaround for set origin after black mushroom */
