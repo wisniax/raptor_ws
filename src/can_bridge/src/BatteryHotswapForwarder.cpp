@@ -6,7 +6,7 @@
 #include <ros_constants/RosCanConstants.hpp>
 #include <limits>
 
-BatteryHotswapForwarder::BatteryHotswapForwarder(const rclcpp::NodeOptions & options) : Node("battery_info_forwarder", options)
+BatteryHotswapForwarder::BatteryHotswapForwarder(const rclcpp::NodeOptions & options) : Node("battery_hotswap_forwarder", options)
 {
 	const rclcpp::QoS qos = rclcpp::QoS(rclcpp::KeepLast(256));
 
