@@ -41,8 +41,8 @@ launch:
 
 - node:
     pkg: "can_bridge"
-    exec: "battery_info_forwarder"
-    name: "battery_info_forwarder"
+    exec: "battery_hotswap_forwarder"
+    name: "battery_hotswap_forwarder"
     namespace: "raptor"
 
 - node:
