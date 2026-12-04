@@ -3,6 +3,7 @@
 #include <can_bridge/BatteryHotswapForwarder.hpp>
 #include <libVescCan/VESC_Convert.h>
 #include <libVescCan/VESC_Defines.h>
+#include <rclcpp/logging.hpp>
 #include <ros_constants/RosCanConstants.hpp>
 
 BatteryHotswapForwarder::BatteryHotswapForwarder(const rclcpp::NodeOptions & options) : Node("battery_hotswap_forwarder", options)
@@ -29,13 +30,19 @@ void BatteryHotswapForwarder::handleCanFrame(const can_msgs::msg::Frame::ConstSh
 	case VESC_COMMAND_STATUS_9:
 		VESC_Status_9 status9;
 		VESC_ZeroMemory(&status9, sizeof(status9));
-		VESC_convertRawToStatus9(&status9, &rf);
+		if (!VESC_convertRawToStatus9(&status9, &rf)) {
+			RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 30, "Invalid incoming battery info frame!");
+			break;
+		}
 		sendBatteryInfo(status9);
 		break;
 	case VESC_COMMAND_STATUS_13:
 		VESC_Status_13 status13;
 		VESC_ZeroMemory(&status13, sizeof(status13));
-		VESC_convertRawToStatus13(&status13, &rf);
+		if (!VESC_convertRawToStatus13(&status13, &rf)) {
+			RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 30, "Invalid incoming hotswap info frame!");
+			break;
+		}
 		sendHotswapInfo(status13);
 		break;
 	default:
@@ -51,7 +58,7 @@ void BatteryHotswapForwarder::sendBatteryInfo(const VESC_Status_9 &status9)
 
 	msg.slot = status9.vescID & 0xF;
 	msg.voltage = status9.voltage;
-	msg.current = status9.current * 4; // Don't ask me why
+	msg.current = status9.current * BATTERY_CURRENT_SCALE;
 	msg.temperature = status9.temperature;
 	msg.charge_percent = status9.charge;
 	msg.minutes_to_target = status9.minutesToTarget;

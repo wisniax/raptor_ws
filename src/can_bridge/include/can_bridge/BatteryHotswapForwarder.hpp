@@ -17,6 +17,9 @@ extern "C"
 #include <libVescCan/VESC.h>
 }
 
+// Used due to actual data range being larger than transport range
+#define BATTERY_CURRENT_SCALE 4
+
 class BatteryHotswapForwarder : public rclcpp::Node
 {
 public:
