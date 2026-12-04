@@ -57,6 +57,7 @@ private:
   static void addMemberToJSON(rapidjson::Document& doc, const std::string& name, const T& value);
   template <typename T, typename Allocator>
   static void addMemberToJSON(rapidjson::Value& doc, const std::string& name, const T& value, Allocator& alc);
+  static void addNullableDoubleToJSON(rapidjson::Document& doc, const std::string& name, double value);
   template<typename T>
   static void addMembersFromMapToJSON(rapidjson::Document& doc, const std::map<std::string, T>& m);
   static std::string getStringFromJSON(const rapidjson::Document& doc);
@@ -74,7 +75,7 @@ private:
   void callback_SamplerFeedback(const rex_interfaces::msg::SamplerFeedback::ConstSharedPtr& receivedMsg);
 
   void callback_RosoutLogs(const rcl_interfaces::msg::Log::ConstSharedPtr& receivedMsg);
-  
+
   // TODO: Use msg::...::ConstSharedPtr& (similar to other callbacks above)
   void callback_RoboticArmCheckResult(const rex_interfaces::msg::RoboticArmCheckResult& msg);
   void callback_RoboticArmMissionFeedback(const rex_interfaces::msg::RoboticArmMissionFeedback& msg);

@@ -4,7 +4,6 @@
 #include <libVescCan/VESC_Convert.h>
 #include <libVescCan/VESC_Defines.h>
 #include <ros_constants/RosCanConstants.hpp>
-#include <limits>
 
 BatteryHotswapForwarder::BatteryHotswapForwarder(const rclcpp::NodeOptions & options) : Node("battery_hotswap_forwarder", options)
 {
@@ -72,7 +71,7 @@ void BatteryHotswapForwarder::sendHotswapInfo(const VESC_Status_13 &status13) {
 
 	msg.hotswap_status = status13.hsStatus;
 	msg.efuse_status = status13.efuseStatus;
-	msg.resistor_temperature = (status13.resistorTemperature != -128) ? status13.resistorTemperature : std::numeric_limits<double>::quiet_NaN();
+	msg.resistor_temperature = status13.resistorTemperature;
 	msg.left_battery_number = status13.leftBatteryNumber;
 	msg.center_battery_number = status13.centerBatteryNumber;
 	msg.right_battery_number = status13.rightBatteryNumber;

@@ -83,6 +83,15 @@ void ROSTopicHandler::addMemberToJSON(rapidjson::Value& doc, const std::string& 
     doc.AddMember(k, v, alc);
 }
 
+void ROSTopicHandler::addNullableDoubleToJSON(rapidjson::Document& doc, const std::string& name, double value)
+{
+    // Starts out empty, encoded as null
+    rapidjson::Value k(name, doc.GetAllocator());
+    rapidjson::Value v;
+    if (std::isfinite(value)) v.SetDouble(value);
+    doc.AddMember(k, v, doc.GetAllocator());
+}
+
 template <typename T>
 void ROSTopicHandler::addMembersFromMapToJSON(rapidjson::Document& doc, const std::map<std::string, T>& m)
 {
@@ -214,13 +223,9 @@ void ROSTopicHandler::callback_HotswapInfo(const rex_interfaces::msg::HotswapInf
         {"ControllerState", msg->controller_state}, {"LeftBatteryState", msg->left_battery_state}, {"CenterBatteryState", msg->center_battery_state},
         {"RightBatteryState", msg->right_battery_state}
     };
-
-    std::map<std::string, double> jsonDoubleFieldsMap{
-        {"ResistorTemperature", msg->resistor_temperature}
-    };
-
     addMembersFromMapToJSON(d, jsonIntFieldsMap);
-    addMembersFromMapToJSON(d, jsonDoubleFieldsMap);
+
+    addNullableDoubleToJSON(d, "ResistorTemperature", msg->resistor_temperature);
 
     addTimestampToJSON(d, msg->header.stamp);
 
