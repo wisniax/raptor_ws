@@ -25,6 +25,8 @@ ROSTopicHandler::ROSTopicHandler(std::shared_ptr<mqtt::async_client> mqttClient,
 
     mSub_BatteryInfo = n->create_subscription<rex_interfaces::msg::BatteryInfo>
      ("/CAN/RX/battery_info", 100, std::bind(&ROSTopicHandler::callback_BatteryInfo, this, std::placeholders::_1));
+    mSub_HotswapInfo = n->create_subscription<rex_interfaces::msg::HotswapInfo>
+     ("/CAN/RX/hotswap_info", 100, std::bind(&ROSTopicHandler::callback_HotswapInfo, this, std::placeholders::_1));
     mSub_ServoStatus = n->create_subscription<moveit_msgs::msg::ServoStatus>
      ("/arm/servo_node/status", 100, std::bind(&ROSTopicHandler::callback_ServoStatus, this, std::placeholders::_1));
     mSub_SamplerFeedback = n->create_subscription<rex_interfaces::msg::SamplerFeedback>
@@ -79,6 +81,15 @@ void ROSTopicHandler::addMemberToJSON(rapidjson::Value& doc, const std::string& 
     rapidjson::Value k(name, alc);
     rapidjson::Value v(value);
     doc.AddMember(k, v, alc);
+}
+
+void ROSTopicHandler::addNullableDoubleToJSON(rapidjson::Document& doc, const std::string& name, double value)
+{
+    // Starts out empty, encoded as null
+    rapidjson::Value k(name, doc.GetAllocator());
+    rapidjson::Value v;
+    if (std::isfinite(value)) v.SetDouble(value);
+    doc.AddMember(k, v, doc.GetAllocator());
 }
 
 template <typename T>
@@ -179,10 +190,13 @@ void ROSTopicHandler::callback_BatteryInfo(const rex_interfaces::msg::BatteryInf
     d.SetObject();
 
     std::map<std::string, int> jsonIntFieldsMap{
-        {"Slot", msg->slot}, {"ID", msg->id}, {"BatteryStatus", msg->battery_status}, {"HotswapStatus", msg->hotswap_status}};
+        {"Slot", msg->slot}, {"MinutesToTarget", msg->minutes_to_target}, {"BatteryStatus", msg->battery_status},
+        {"SafetyStatus", msg->safety_status}
+    };
 
     std::map<std::string, double> jsonDoubleFieldsMap{
-        {"Voltage", msg->voltage}, {"Current", msg->current}, {"Temperature", msg->temperature}, {"ChargePercent", msg->charge_percent}};
+        {"Voltage", msg->voltage}, {"ChargePercent", msg->charge_percent}, {"Current", msg->current}, {"Temperature", msg->temperature}
+    };
 
     addMembersFromMapToJSON(d, jsonIntFieldsMap);
 
@@ -190,9 +204,32 @@ void ROSTopicHandler::callback_BatteryInfo(const rex_interfaces::msg::BatteryInf
 
     addTimestampToJSON(d, msg->header.stamp);
 
-    if (!jsonValidator->validateJSON(d, "BatteryInfo")) return;
+    // BatteryInfo changed, current validator is depricated
+    // if (!jsonValidator->validateJSON(d, "BatteryInfo")) return;
 
     publishMqttMessage("RappTORS/BatteryInfo", getStringFromJSON(d).c_str());
+}
+
+// ###### HotswapInfo ######
+void ROSTopicHandler::callback_HotswapInfo(const rex_interfaces::msg::HotswapInfo::ConstSharedPtr& msg)
+{
+
+    rapidjson::Document d;
+    d.SetObject();
+
+    std::map<std::string, int> jsonIntFieldsMap{
+        {"HotswapStatus", msg->hotswap_status}, {"EfuseStatus", msg->efuse_status}, {"LeftBatteryNumber", msg->left_battery_number},
+        {"CenterBatteryNumber", msg->center_battery_number}, {"RightBatteryNumber", msg->right_battery_number},
+        {"ControllerState", msg->controller_state}, {"LeftBatteryState", msg->left_battery_state}, {"CenterBatteryState", msg->center_battery_state},
+        {"RightBatteryState", msg->right_battery_state}
+    };
+    addMembersFromMapToJSON(d, jsonIntFieldsMap);
+
+    addNullableDoubleToJSON(d, "ResistorTemperature", msg->resistor_temperature);
+
+    addTimestampToJSON(d, msg->header.stamp);
+
+    publishMqttMessage("RappTORS/HotswapInfo", getStringFromJSON(d).c_str());
 }
 
 

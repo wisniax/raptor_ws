@@ -7,7 +7,6 @@ MotorControl::MotorControl(const rclcpp::NodeOptions & options) : Node("motor_co
 	mState = DriveStop;
 	mSetWheelsOriginCtd = 0;
 	mLastRoverStatus = std::make_shared<const RoverStatusMsg>();
-    mLastBatteryInfo = std::make_shared<const BatteryInfoMsg>();
 
 	mRawCanPub = this->create_publisher<CanFrame>(RosCanConstants::RosTopics::can_raw_TX, qos);
 
@@ -19,9 +18,9 @@ MotorControl::MotorControl(const rclcpp::NodeOptions & options) : Node("motor_co
 		    RosCanConstants::RosTopics::mqtt_rover_status, qos,
             std::bind(&MotorControl::handleRoverStatus, this, std::placeholders::_1));
 
-    mBatteryInfoSub = this->create_subscription<BatteryInfoMsg>(
-            RosCanConstants::RosTopics::can_battery_info, qos,
-            std::bind(&MotorControl::handleBatteryInfo, this, std::placeholders::_1));
+    mBlackMushroomSub = this->create_subscription<BlackMushroomMsg>(
+            RosCanConstants::RosTopics::can_black_mushroom, qos,
+            std::bind(&MotorControl::handleBlackMushroom, this, std::placeholders::_1));
 
 	mTimer = this->create_timer(std::chrono::milliseconds(500), std::bind(&MotorControl::handleTimerClb, this));
 }
@@ -45,9 +44,9 @@ void MotorControl::handleRoverStatus(const RoverStatusMsg::ConstSharedPtr &msg)
 	setCorrectState();
 }
 
-void MotorControl::handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg)
+void MotorControl::handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg)
 {
-    mLastBatteryInfo = msg;
+    mBlackMushroomPressed = msg->pressed;
     setCorrectState();
 }
 
@@ -115,7 +114,7 @@ void MotorControl::setWheelsOrigin()
 void MotorControl::setCorrectState()
 {
     // Black Mushroom
-    if (mLastBatteryInfo->hotswap_status & BatteryInfoMsg::DRIVE_STOP)
+    if (mBlackMushroomPressed)
     {
         mState = State::DriveStop;
         mNeedsCalibration = false;
