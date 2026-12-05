@@ -58,7 +58,7 @@ void BatteryHotswapForwarder::sendBatteryInfo(const VESC_Status_9 &status9)
 
 	msg.slot = status9.vescID & 0xF;
 	msg.voltage = status9.voltage;
-	msg.current = status9.current * BATTERY_CURRENT_SCALE;
+	msg.current = status9.current;
 	msg.temperature = status9.temperature;
 	msg.charge_percent = status9.charge;
 	msg.minutes_to_target = status9.minutesToTarget;
