@@ -25,7 +25,7 @@ struct RosCanConstants
 		static const std::string can_hotswap_info;				/**< Topic with hotswap status */
 		static const std::string can_black_mushroom;			/**< Topic containing the state of black mushroom */
 		static const std::string can_calibration_motor_command; /**< Topic used for VESC commands during calibration */
-		static const std::string can_rover_orientation;			/**< Topic with orientation from imu boards */
+		static const std::string can_imu_orientation;			/**< Topic with orientation from imu boards */
 		static const std::string mqtt_rover_status;				/**< Topic for rover status from MQTT. */
 		static const std::string mqtt_sampler_control;			/**< Topic for sampler control from MQTT. */
 		static const std::string mqtt_calibrate_axis;			/**< Topic used to calibrate motors (wheels, manipulator) */
