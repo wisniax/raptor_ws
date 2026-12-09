@@ -25,6 +25,7 @@ struct RosCanConstants
 		static const std::string can_hotswap_info;				/**< Topic with hotswap status */
 		static const std::string can_black_mushroom;			/**< Topic containing the state of black mushroom */
 		static const std::string can_calibration_motor_command; /**< Topic used for VESC commands during calibration */
+		static const std::string can_rover_orientation;			/**< Topic with orientation from imu boards */
 		static const std::string mqtt_rover_status;				/**< Topic for rover status from MQTT. */
 		static const std::string mqtt_sampler_control;			/**< Topic for sampler control from MQTT. */
 		static const std::string mqtt_calibrate_axis;			/**< Topic used to calibrate motors (wheels, manipulator) */
@@ -45,6 +46,12 @@ struct RosCanConstants
 		static const uint8_t front_right_stepper; /**< ID for the front right stepper. */
 		static const uint8_t rear_left_stepper;	  /**< ID for the rear left stepper. */
 		static const uint8_t rear_right_stepper;  /**< ID for the rear right stepper. */
+
+		// 0xB0 - 0xBf - range for imu boards
+		static const uint8_t front_left_imu_board;  /**< ID for the front left VescGyro. */
+		static const uint8_t front_right_imu_board; /**< ID for the front right VescGyro. */
+		static const uint8_t rear_right_imu_board;  /**< ID for the rear right VescGyro. */
+		static const uint8_t rear_left_imu_board;   /**< ID for the rear left VescGyro. */
 
 		// 0x70 - 0x7f - range for manipulator motors
 		static const uint8_t manipulator_axis_1;  /**< ID for the manipulator base motor. */

@@ -14,6 +14,8 @@ const std::string RosCanConstants::RosTopics::can_battery_info = "/CAN/RX/batter
 const std::string RosCanConstants::RosTopics::can_hotswap_info = "/CAN/RX/hotswap_info";
 const std::string RosCanConstants::RosTopics::can_black_mushroom = "/CAN/RX/black_mushroom";
 const std::string RosCanConstants::RosTopics::can_calibration_motor_command = "/CAN/TX/calibration_motor_command";
+const std::string RosCanConstants::RosTopics::can_rover_orientation = "/CAN/RX/rover_orientation";
+
 
 const std::string RosCanConstants::RosTopics::mqtt_rover_status = "/MQTT/RoverStatus";
 const std::string RosCanConstants::RosTopics::mqtt_sampler_control = "/MQTT/SamplerControl";
@@ -30,6 +32,11 @@ const uint8_t RosCanConstants::VescIds::front_left_stepper = 0x60;  /**< ID for 
 const uint8_t RosCanConstants::VescIds::front_right_stepper = 0x61; /**< ID for the front right stepper. */
 const uint8_t RosCanConstants::VescIds::rear_right_stepper = 0x62;  /**< ID for the rear right stepper. */
 const uint8_t RosCanConstants::VescIds::rear_left_stepper = 0x63;   /**< ID for the rear left stepper. */
+
+const uint8_t RosCanConstants::VescIds::front_left_imu_board = 0xB0;  /**< ID for the front left VescGyro. */
+const uint8_t RosCanConstants::VescIds::front_right_imu_board = 0xB1; /**< ID for the front right VescGyro. */
+const uint8_t RosCanConstants::VescIds::rear_right_imu_board = 0xB2;  /**< ID for the rear right VescGyro. */
+const uint8_t RosCanConstants::VescIds::rear_left_imu_board = 0xB3;   /**< ID for the rear left VescGyro. */
 
 const uint8_t RosCanConstants::VescIds::manipulator_axis_1 = 0x70;  /**< ID for the manipulator base motor. */
 const uint8_t RosCanConstants::VescIds::manipulator_axis_2 = 0x71;  /**< ID for the manipulator 2nd axis */
