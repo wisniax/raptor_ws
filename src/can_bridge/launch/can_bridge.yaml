@@ -47,6 +47,12 @@ launch:
 
 - node:
     pkg: "can_bridge"
+    exec: "imu_orientation_forwarder"
+    name: "imu_orientation_forwarder"
+    namespace: "raptor"
+
+- node:
+    pkg: "can_bridge"
     exec: "config_control"
     name: "config_control"
     namespace: "raptor"
