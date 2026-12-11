@@ -27,6 +27,8 @@ ROSTopicHandler::ROSTopicHandler(std::shared_ptr<mqtt::async_client> mqttClient,
      ("/CAN/RX/battery_info", 100, std::bind(&ROSTopicHandler::callback_BatteryInfo, this, std::placeholders::_1));
     mSub_HotswapInfo = n->create_subscription<rex_interfaces::msg::HotswapInfo>
      ("/CAN/RX/hotswap_info", 100, std::bind(&ROSTopicHandler::callback_HotswapInfo, this, std::placeholders::_1));
+    mSub_ImuOrientation = n->create_subscription<rex_interfaces::msg::ImuOrientation>
+     ("/CAN/RX/imu_orientation", 100, std::bind(&ROSTopicHandler::callback_ImuOrientation, this, std::placeholders::_1));
     mSub_ServoStatus = n->create_subscription<moveit_msgs::msg::ServoStatus>
      ("/arm/servo_node/status", 100, std::bind(&ROSTopicHandler::callback_ServoStatus, this, std::placeholders::_1));
     mSub_SamplerFeedback = n->create_subscription<rex_interfaces::msg::SamplerFeedback>
@@ -232,6 +234,25 @@ void ROSTopicHandler::callback_HotswapInfo(const rex_interfaces::msg::HotswapInf
     publishMqttMessage("RappTORS/HotswapInfo", getStringFromJSON(d).c_str());
 }
 
+// ###### ImuOrientation ######
+void ROSTopicHandler::callback_ImuOrientation(const rex_interfaces::msg::ImuOrientation::ConstSharedPtr& msg)
+{
+    rapidjson::Document d;
+    d.SetObject();
+
+    std::map<std::string, int> jsonIntFieldMap{
+        {"VescID", msg->id}, 
+        {"W", msg->orientation.w},
+        {"X", msg->orientation.x},
+        {"Y", msg->orientation.y},
+        {"Z", msg->orientation.z}
+    };
+    addMembersFromMapToJSON(d, jsonIntFieldMap);
+
+    addTimestampToJSON(d, msg->header.stamp);
+
+    publishMqttMessage("RappTORS/ImuOrientation", getStringFromJSON(d).c_str());
+}
 
 // ###### ServoStatus ######
 void ROSTopicHandler::callback_ServoStatus(const moveit_msgs::msg::ServoStatus::ConstSharedPtr& msg)

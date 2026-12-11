@@ -25,7 +25,7 @@ private:
     rclcpp::Publisher<rex_interfaces::msg::ImuOrientation>::SharedPtr mImuOrientationPub;
 
     void handleCanFrame(const can_msgs::msg::Frame::ConstSharedPtr &frame);
-    void forwardImuOrientation(const VESC_Status_12 &frame);
+    void forwardImuOrientation(const VESC_Status_12 &status);
 };
 
 #endif // ImuOrientationForwarder_h_

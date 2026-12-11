@@ -35,16 +35,16 @@ void ImuOrientationForwarder::handleCanFrame(const can_msgs::msg::Frame::ConstSh
     forwardImuOrientation(status_12);
 }
 
-void ImuOrientationForwarder::forwardImuOrientation(const VESC_Status_12 &frame)
+void ImuOrientationForwarder::forwardImuOrientation(const VESC_Status_12 &status)
 {
     rex_interfaces::msg::ImuOrientation msg;
 
     msg.header.stamp = this->now();
-    msg.id = frame.vescID;
-    msg.orientation.w = frame.w;
-    msg.orientation.x = frame.x;
-    msg.orientation.y = frame.y;
-    msg.orientation.z = frame.z;
+    msg.id = status.vescID;
+    msg.orientation.w = status.w;
+    msg.orientation.x = status.x;
+    msg.orientation.y = status.y;
+    msg.orientation.z = status.z;
     
     mImuOrientationPub->publish(msg);
 }
