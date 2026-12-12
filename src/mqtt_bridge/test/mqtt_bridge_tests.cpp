@@ -746,6 +746,103 @@ TEST_F(MqttBridgeTest, ros_to_mqtt_hotswap_info_nan_temperature_test)
   ASSERT_TRUE(mqtt_msg_received);
 }
 
+TEST_F(MqttBridgeTest, ros_to_mqtt_imu_orientation_test)
+{
+  // ROS init
+  rclcpp::init(0, nullptr);
+  auto executor = std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
+
+  bool mqtt_msg_received = false;
+
+  // connect to broker, pass bool by reference
+  mosquitto* mosq = connectToBroker(&mqtt_msg_received);
+  ASSERT_TRUE(mosq);
+
+  // create ROS test node and mqtt_bridge node
+  auto test_node = std::make_shared<rclcpp::Node>("test_node");
+  rclcpp::NodeOptions options;
+  auto mqtt_bridge_node = std::make_shared<MqttBridge>(options);
+
+  // sleep to allow mqtt_bridge to connect
+  std::this_thread::sleep_for(1000ms);
+
+  executor->add_node(test_node);
+  executor->add_node(mqtt_bridge_node);
+
+  auto pub = test_node->create_publisher<rex_interfaces::msg::ImuOrientation>("/CAN/RX/imu_orientation", 10);
+
+  // prepare ImuOrientation message (front left IMU board, CAN ID 0xB0)
+  rex_interfaces::msg::ImuOrientation msg;
+  msg.id = 0xB0;
+  msg.orientation.w = 0.5f;
+  msg.orientation.x = 0.5f;
+  msg.orientation.y = -0.5f;
+  msg.orientation.z = 0.5f;
+  msg.header.stamp = unixMillisecondsToROSTimestamp(1688729381666);
+
+  EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_subscribe(mosq, nullptr, "RappTORS/ImuOrientation", 0));
+
+  EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_loop_start(mosq));
+
+  // callback for MQTT message receive
+  mosquitto_message_callback_set(
+    mosq,
+    [](struct mosquitto *mosq __attribute__((unused)),
+       void *userdata,
+       const struct mosquitto_message *msg) {
+        if (strcmp(msg->topic, "RappTORS/ImuOrientation") == 0 && msg->payloadlen > 0) {
+          rapidjson::Document d;
+
+          rapidjson::ParseResult ok = d.Parse(reinterpret_cast<char*>(msg->payload));
+          if (!ok) return;
+
+          try
+          {
+            if (d["VescID"].GetInt() == 0xB0
+             && d["Timestamp"].GetUint64() == 1688729381666
+             && compareDoublesWithEpsilon(d["W"].GetDouble(), 0.5, 0.01)
+             && compareDoublesWithEpsilon(d["X"].GetDouble(), 0.5, 0.01)
+             && compareDoublesWithEpsilon(d["Y"].GetDouble(), -0.5, 0.01)
+             && compareDoublesWithEpsilon(d["Z"].GetDouble(), 0.5, 0.01))
+            {
+              // set mqtt_msg_received to true if correct message received
+              *reinterpret_cast<bool*>(userdata) = true;
+            }
+          }
+          catch (const JsonAssertException& e)
+          {
+              return;
+          }
+        }
+    }
+  );
+
+  // sleep to allow mosquitto client to subscribe
+  std::this_thread::sleep_for(500ms);
+
+  pub->publish(msg);
+
+  // Spin until MQTT message arrives or timeout
+  auto start = std::chrono::steady_clock::now();
+  while (!mqtt_msg_received) {
+    executor->spin_some();
+    if (std::chrono::steady_clock::now() - start > 2s) {
+      break;
+    }
+  }
+
+  // cleanup
+  executor->cancel();
+  executor->remove_node(test_node);
+  executor->remove_node(mqtt_bridge_node);
+  rclcpp::shutdown();
+  mosquitto_disconnect(mosq);
+  EXPECT_EQ(MOSQ_ERR_SUCCESS, mosquitto_loop_stop(mosq, true));
+  mosquitto_destroy(mosq);
+
+  ASSERT_TRUE(mqtt_msg_received);
+}
+
 TEST_F(MqttBridgeTest, ros_to_mqtt_sampler_feedback_test)
 {
   GTEST_SKIP();
