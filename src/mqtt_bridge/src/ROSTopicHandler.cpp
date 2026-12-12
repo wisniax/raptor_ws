@@ -204,8 +204,7 @@ void ROSTopicHandler::callback_BatteryInfo(const rex_interfaces::msg::BatteryInf
 
     addTimestampToJSON(d, msg->header.stamp);
 
-    // BatteryInfo changed, current validator is depricated
-    // if (!jsonValidator->validateJSON(d, "BatteryInfo")) return;
+    if (!jsonValidator->validateJSON(d, "BatteryInfo")) return;
 
     publishMqttMessage("RappTORS/BatteryInfo", getStringFromJSON(d).c_str());
 }
@@ -228,6 +227,8 @@ void ROSTopicHandler::callback_HotswapInfo(const rex_interfaces::msg::HotswapInf
     addNullableDoubleToJSON(d, "ResistorTemperature", msg->resistor_temperature);
 
     addTimestampToJSON(d, msg->header.stamp);
+
+    if (!jsonValidator->validateJSON(d, "HotswapInfo")) return;
 
     publishMqttMessage("RappTORS/HotswapInfo", getStringFromJSON(d).c_str());
 }
