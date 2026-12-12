@@ -4,7 +4,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rex_interfaces/msg/vesc_status.hpp"
 #include "rex_interfaces/msg/rover_status.hpp"
-#include "rex_interfaces/msg/battery_info.hpp"
+#include "rex_interfaces/msg/black_mushroom.hpp"
 #include "rex_interfaces/msg/calibrate_axis.hpp"
 #include "rex_interfaces/msg/vesc_motor_command.hpp"
 #include "ros_constants/RosCanConstants.hpp"
@@ -65,7 +65,7 @@ private:
     float mTargetPos;
 
     rex_interfaces::msg::RoverStatus::ConstSharedPtr mLastRoverStatus;
-    rex_interfaces::msg::BatteryInfo::ConstSharedPtr mLastBatteryInfo;
+    rex_interfaces::msg::BlackMushroom::ConstSharedPtr mLastBlackMushroom;
 
     // Used during SetPos to track distance left to target. Used for hardware failure detection.
     float mSetPosDistanceToTarget;
@@ -74,7 +74,7 @@ private:
     rclcpp::Subscription<rex_interfaces::msg::VescStatus>::SharedPtr mVescStatusSub;
     rclcpp::Subscription<rex_interfaces::msg::CalibrateAxis>::SharedPtr mCalibrateAxisSub;
     rclcpp::Subscription<rex_interfaces::msg::RoverStatus>::SharedPtr mRoverStatusSub;
-    rclcpp::Subscription<rex_interfaces::msg::BatteryInfo>::SharedPtr mBatteryInfoSub;
+    rclcpp::Subscription<rex_interfaces::msg::BlackMushroom>::SharedPtr mBlackMushroomSub;
 
     void initParams();
     rclcpp::node_interfaces::PostSetParametersCallbackHandle::SharedPtr mParamCallbackHandle;
@@ -83,7 +83,7 @@ private:
     void handleVescStatus(const rex_interfaces::msg::VescStatus::ConstSharedPtr &msg);
     void handleCalibrateAxis(const rex_interfaces::msg::CalibrateAxis::ConstSharedPtr &msg);
     void handleRoverStatus(const rex_interfaces::msg::RoverStatus::ConstSharedPtr &msg);
-    void handleBatteryInfo(const rex_interfaces::msg::BatteryInfo::ConstSharedPtr &msg);
+    void handleBlackMushroom(const rex_interfaces::msg::BlackMushroom::ConstSharedPtr &msg);
 
     // ######################### MODES #########################
     void modeNothing();
@@ -113,7 +113,7 @@ private:
     bool isTimestampOutdated(rclcpp::Time stamp);
     bool isRecordedStatusValid(VESC_Id_t vescID);
     void lockMotor(VESC_Id_t vescID);
-    bool isBlackMushroomPressed(const rex_interfaces::msg::BatteryInfo::ConstSharedPtr &msg);
+    bool isBlackMushroomPressed(const rex_interfaces::msg::BlackMushroom::ConstSharedPtr &msg);
     bool isCalibrationAllowedByRoverStatus(const rex_interfaces::msg::RoverStatus::ConstSharedPtr &msg) const;
 };
 

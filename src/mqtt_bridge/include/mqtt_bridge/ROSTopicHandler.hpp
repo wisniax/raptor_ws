@@ -18,6 +18,8 @@ Licensed under the MIT License.
 #include "rex_interfaces/msg/sampler_control.hpp"
 #include "rex_interfaces/msg/robotic_arm_control.hpp"
 #include "rex_interfaces/msg/battery_info.hpp"
+#include "rex_interfaces/msg/hotswap_info.hpp"
+#include "rex_interfaces/msg/imu_orientation.hpp"
 #include "moveit_msgs/msg/servo_status.hpp"
 #include "rex_interfaces/msg/sampler_feedback.hpp"
 #include "rex_interfaces/msg/calibrate_axis.hpp"
@@ -56,6 +58,7 @@ private:
   static void addMemberToJSON(rapidjson::Document& doc, const std::string& name, const T& value);
   template <typename T, typename Allocator>
   static void addMemberToJSON(rapidjson::Value& doc, const std::string& name, const T& value, Allocator& alc);
+  static void addNullableDoubleToJSON(rapidjson::Document& doc, const std::string& name, double value);
   template<typename T>
   static void addMembersFromMapToJSON(rapidjson::Document& doc, const std::map<std::string, T>& m);
   static std::string getStringFromJSON(const rapidjson::Document& doc);
@@ -66,12 +69,16 @@ private:
 
   void callback_BatteryInfo(const rex_interfaces::msg::BatteryInfo::ConstSharedPtr& receivedMsg);
 
+  void callback_HotswapInfo(const rex_interfaces::msg::HotswapInfo::ConstSharedPtr& receivedMsg);
+  
+  void callback_ImuOrientation(const rex_interfaces::msg::ImuOrientation::ConstSharedPtr& receivedMsg);
+
   void callback_ServoStatus(const moveit_msgs::msg::ServoStatus::ConstSharedPtr& receivedMsg);
 
   void callback_SamplerFeedback(const rex_interfaces::msg::SamplerFeedback::ConstSharedPtr& receivedMsg);
 
   void callback_RosoutLogs(const rcl_interfaces::msg::Log::ConstSharedPtr& receivedMsg);
-  
+
   // TODO: Use msg::...::ConstSharedPtr& (similar to other callbacks above)
   void callback_RoboticArmCheckResult(const rex_interfaces::msg::RoboticArmCheckResult& msg);
   void callback_RoboticArmMissionFeedback(const rex_interfaces::msg::RoboticArmMissionFeedback& msg);
@@ -85,6 +92,8 @@ private:
   std::map<int, rex_interfaces::msg::VescStatus::SharedPtr> mMsgMap_VescStatus;
 
   rclcpp::Subscription<rex_interfaces::msg::BatteryInfo>::SharedPtr mSub_BatteryInfo;
+  rclcpp::Subscription<rex_interfaces::msg::HotswapInfo>::SharedPtr mSub_HotswapInfo;
+  rclcpp::Subscription<rex_interfaces::msg::ImuOrientation>::SharedPtr mSub_ImuOrientation;
   const int32_t mInterval_ServoStatus = 200;
   rclcpp::Subscription<moveit_msgs::msg::ServoStatus>::SharedPtr mSub_ServoStatus;
   rclcpp::Time mLastMessageTime_ServoStatus;

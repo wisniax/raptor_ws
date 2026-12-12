@@ -12,7 +12,7 @@
 #include "can_msgs/msg/frame.hpp"
 #include "rex_interfaces/msg/sampler_control.hpp"
 #include "rex_interfaces/msg/rover_status.hpp"
-#include "rex_interfaces/msg/battery_info.hpp"
+#include "rex_interfaces/msg/black_mushroom.hpp"
 
 extern "C"
 {
@@ -21,7 +21,7 @@ extern "C"
 
 using SamplerControlMsg = rex_interfaces::msg::SamplerControl;
 using RoverStatusMsg = rex_interfaces::msg::RoverStatus;
-using BatteryInfoMsg = rex_interfaces::msg::BatteryInfo;
+using BlackMushroomMsg = rex_interfaces::msg::BlackMushroom;
 using CanFrame = can_msgs::msg::Frame;
 
 class SamplerControl : public rclcpp::Node
@@ -32,7 +32,7 @@ public:
 private:
     void handleSamplerCtl(const SamplerControlMsg::ConstSharedPtr &samplerCtlMsg);
     void handleRoverStatus(const RoverStatusMsg::ConstSharedPtr &roverStatusMsg);
-    void handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg);
+    void handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg);
 
 	bool isSamplerMode(const RoverStatusMsg::ConstSharedPtr &msg);
 	void stopSampler();
@@ -44,11 +44,11 @@ private:
 	rclcpp::Publisher<CanFrame>::SharedPtr mRawCanPub;	   /**< ROS publisher for raw CAN messages. */
 	rclcpp::Subscription<SamplerControlMsg>::SharedPtr mSamplerCtlSub; /**< ROS subscriber for SamplerControl messages. */
 	rclcpp::Subscription<RoverStatusMsg>::SharedPtr mRoverStatusSub;   /**< ROS subscriber for SamplerControl messages. */
-    rclcpp::Subscription<BatteryInfoMsg>::SharedPtr mBatteryInfoSub;
+    rclcpp::Subscription<BlackMushroomMsg>::SharedPtr mBlackMushroomSub;
 
     SamplerControlMsg::ConstSharedPtr mLastSamplerCtl;
     RoverStatusMsg::ConstSharedPtr mLastRoverStatus;
-    BatteryInfoMsg::ConstSharedPtr mLastBatteryInfo;
+    bool mBlackMushroomPressed = false;
 
 	rclcpp::TimerBase::SharedPtr mTimer;
 	rclcpp::Time mProbeDisableTimestamp;
