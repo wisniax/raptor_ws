@@ -241,13 +241,18 @@ void ROSTopicHandler::callback_ImuOrientation(const rex_interfaces::msg::ImuOrie
     d.SetObject();
 
     std::map<std::string, int> jsonIntFieldMap{
-        {"VescID", msg->id}, 
+        {"VescID", msg->id}
+    };
+
+    std::map<std::string, double> jsonDoubleFieldMap{
         {"W", msg->orientation.w},
         {"X", msg->orientation.x},
         {"Y", msg->orientation.y},
         {"Z", msg->orientation.z}
     };
+
     addMembersFromMapToJSON(d, jsonIntFieldMap);
+    addMembersFromMapToJSON(d, jsonDoubleFieldMap);
 
     addTimestampToJSON(d, msg->header.stamp);
 
