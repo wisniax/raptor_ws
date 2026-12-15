@@ -14,7 +14,7 @@
 #include "rex_interfaces/msg/wheels.hpp"
 #include "rex_interfaces/msg/vesc_motor_command.hpp"
 #include "rex_interfaces/msg/rover_status.hpp"
-#include "rex_interfaces/msg/battery_info.hpp"
+#include "rex_interfaces/msg/black_mushroom.hpp"
 
 extern "C"
 {
@@ -24,7 +24,7 @@ extern "C"
 using VescMotorMsg = rex_interfaces::msg::VescMotorCommand;
 using WheelsMsg = rex_interfaces::msg::Wheels;
 using RoverStatusMsg = rex_interfaces::msg::RoverStatus;
-using BatteryInfoMsg = rex_interfaces::msg::BatteryInfo;
+using BlackMushroomMsg = rex_interfaces::msg::BlackMushroom;
 using CanFrame = can_msgs::msg::Frame;
 
 /**
@@ -38,7 +38,7 @@ public:
 private:
     void handleCalibrationMotorCommand(const VescMotorMsg::ConstSharedPtr &msg);
     void handleRoverStatus(const RoverStatusMsg::ConstSharedPtr &msg);
-    void handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg);
+    void handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg);
 
     bool isConfigMode(const RoverStatusMsg::ConstSharedPtr &msg);
     void stopMotors();
@@ -49,10 +49,10 @@ private:
     rclcpp::Publisher<CanFrame>::SharedPtr mRawCanPub;				  /**< ROS2 publisher for raw CAN messages. */
     rclcpp::Subscription<VescMotorMsg>::SharedPtr mCalibrationMotorCommandSub;
 	rclcpp::Subscription<RoverStatusMsg>::SharedPtr mRoverStatusSub;
-    rclcpp::Subscription<BatteryInfoMsg>::SharedPtr mBatteryInfoSub;
+    rclcpp::Subscription<BlackMushroomMsg>::SharedPtr mBlackMushroomSub;
 
     RoverStatusMsg::ConstSharedPtr mLastRoverStatus;
-    BatteryInfoMsg::ConstSharedPtr mLastBatteryInfo;
+    bool mBlackMushroomPressed = false;
 };
 
 #endif // MOTOR_CONTROL_H

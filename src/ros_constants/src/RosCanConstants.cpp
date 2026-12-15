@@ -11,6 +11,8 @@ const std::string RosCanConstants::RosTopics::can_vesc_status = "/CAN/RX/vesc_st
 const std::string RosCanConstants::RosTopics::can_manipulator_ctl = "/CAN/TX/manipulator_ctl";
 const std::string RosCanConstants::RosTopics::can_sampler_status = "/CAN/RX/sampler_status";
 const std::string RosCanConstants::RosTopics::can_battery_info = "/CAN/RX/battery_info";
+const std::string RosCanConstants::RosTopics::can_hotswap_info = "/CAN/RX/hotswap_info";
+const std::string RosCanConstants::RosTopics::can_black_mushroom = "/CAN/RX/black_mushroom";
 const std::string RosCanConstants::RosTopics::can_calibration_motor_command = "/CAN/TX/calibration_motor_command";
 
 const std::string RosCanConstants::RosTopics::mqtt_rover_status = "/MQTT/RoverStatus";

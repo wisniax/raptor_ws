@@ -5,7 +5,6 @@ ConfigControl::ConfigControl(const rclcpp::NodeOptions & options) : Node("config
 	const rclcpp::QoS qos = rclcpp::QoS(rclcpp::KeepLast(256));
 
 	mLastRoverStatus = std::make_shared<const RoverStatusMsg>();
-    mLastBatteryInfo = std::make_shared<const BatteryInfoMsg>();
 
 	mRawCanPub = this->create_publisher<CanFrame>(RosCanConstants::RosTopics::can_raw_TX, qos);
 
@@ -17,9 +16,9 @@ ConfigControl::ConfigControl(const rclcpp::NodeOptions & options) : Node("config
 		    RosCanConstants::RosTopics::mqtt_rover_status, qos,
             std::bind(&ConfigControl::handleRoverStatus, this, std::placeholders::_1));
 
-    mBatteryInfoSub = this->create_subscription<BatteryInfoMsg>(
-            RosCanConstants::RosTopics::can_battery_info, qos,
-            std::bind(&ConfigControl::handleBatteryInfo, this, std::placeholders::_1));
+    mBlackMushroomSub = this->create_subscription<BlackMushroomMsg>(
+            RosCanConstants::RosTopics::can_black_mushroom, qos,
+            std::bind(&ConfigControl::handleBlackMushroom, this, std::placeholders::_1));
 }
 
 void ConfigControl::handleCalibrationMotorCommand(const VescMotorMsg::ConstSharedPtr &msg)
@@ -44,15 +43,15 @@ void ConfigControl::handleRoverStatus(const RoverStatusMsg::ConstSharedPtr &msg)
         stopMotors();
 }
 
-void ConfigControl::handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg)
+void ConfigControl::handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg)
 {
-    mLastBatteryInfo = msg;
+    mBlackMushroomPressed = msg->pressed;
 }
 
 bool ConfigControl::isConfigMode(const RoverStatusMsg::ConstSharedPtr &msg)
 {
     // Black Mushroom
-    if (mLastBatteryInfo->hotswap_status & BatteryInfoMsg::DRIVE_STOP)
+    if (mBlackMushroomPressed)
     {
         return false;
     }

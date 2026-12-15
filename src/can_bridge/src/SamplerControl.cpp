@@ -5,7 +5,6 @@ SamplerControl::SamplerControl(const rclcpp::NodeOptions & options) : Node("samp
 	const rclcpp::QoS qos = rclcpp::QoS(rclcpp::KeepLast(256));
 
     mLastRoverStatus = std::make_shared<const RoverStatusMsg>();
-    mLastBatteryInfo = std::make_shared<const BatteryInfoMsg>();
 
     mRawCanPub = this->create_publisher<CanFrame>(RosCanConstants::RosTopics::can_raw_TX, qos);
 
@@ -17,9 +16,9 @@ SamplerControl::SamplerControl(const rclcpp::NodeOptions & options) : Node("samp
 		    RosCanConstants::RosTopics::mqtt_rover_status, qos,
 		    std::bind(&SamplerControl::handleRoverStatus, this, std::placeholders::_1));
 
-    mBatteryInfoSub = this->create_subscription<BatteryInfoMsg>(
-            RosCanConstants::RosTopics::can_battery_info, qos,
-            std::bind(&SamplerControl::handleBatteryInfo, this, std::placeholders::_1));
+    mBlackMushroomSub = this->create_subscription<BlackMushroomMsg>(
+            RosCanConstants::RosTopics::can_black_mushroom, qos,
+            std::bind(&SamplerControl::handleBlackMushroom, this, std::placeholders::_1));
 
     mTimer = this->create_timer(std::chrono::milliseconds(50), std::bind(&SamplerControl::handleTimerClb, this));
 
@@ -50,15 +49,15 @@ void SamplerControl::handleRoverStatus(const RoverStatusMsg::ConstSharedPtr &rov
         stopSampler();
 }
 
-void SamplerControl::handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg)
+void SamplerControl::handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg)
 {
-    mLastBatteryInfo = msg;
+    mBlackMushroomPressed = msg->pressed;
 }
 
 bool SamplerControl::isSamplerMode(const RoverStatusMsg::ConstSharedPtr &msg)
 {
     // Black Mushroom
-    if (mLastBatteryInfo->hotswap_status & BatteryInfoMsg::DRIVE_STOP)
+    if (mBlackMushroomPressed)
     {
         return false;
     }

@@ -5,7 +5,6 @@ ManipulatorControl::ManipulatorControl(const rclcpp::NodeOptions & options) : No
 	const rclcpp::QoS qos = rclcpp::QoS(rclcpp::KeepLast(256));
 
     mLastRoverStatus = std::make_shared<const RoverStatusMsg>();
-    mLastBatteryInfo = std::make_shared<const BatteryInfoMsg>();
 
     mRawCanPub = this->create_publisher<CanFrame>(RosCanConstants::RosTopics::can_raw_TX, qos);
 
@@ -17,9 +16,9 @@ ManipulatorControl::ManipulatorControl(const rclcpp::NodeOptions & options) : No
             RosCanConstants::RosTopics::mqtt_rover_status, qos,
             std::bind(&ManipulatorControl::handleRoverStatus, this, std::placeholders::_1));
 
-    mBatteryInfoSub = this->create_subscription<BatteryInfoMsg>(
-            RosCanConstants::RosTopics::can_battery_info, qos,
-            std::bind(&ManipulatorControl::handleBatteryInfo, this, std::placeholders::_1));
+    mBlackMushroomSub = this->create_subscription<BlackMushroomMsg>(
+            RosCanConstants::RosTopics::can_black_mushroom, qos,
+            std::bind(&ManipulatorControl::handleBlackMushroom, this, std::placeholders::_1));
 }
 
 void ManipulatorControl::handleManipulatorCtl(const ManipulatorControlMsg::ConstSharedPtr& manipulatorCtlMsg)
@@ -57,15 +56,15 @@ void ManipulatorControl::handleRoverStatus(const RoverStatusMsg::ConstSharedPtr 
         stopManipulator();
 }
 
-void ManipulatorControl::handleBatteryInfo(const BatteryInfoMsg::ConstSharedPtr &msg)
+void ManipulatorControl::handleBlackMushroom(const BlackMushroomMsg::ConstSharedPtr &msg)
 {
-    mLastBatteryInfo = msg;
+    mBlackMushroomPressed = msg->pressed;
 }
 
 bool ManipulatorControl::isManipulatorMode(const RoverStatusMsg::ConstSharedPtr &msg)
 {
     // Black Mushroom
-    if (mLastBatteryInfo->hotswap_status & BatteryInfoMsg::DRIVE_STOP)
+    if (mBlackMushroomPressed)
     {
         return false;
     }

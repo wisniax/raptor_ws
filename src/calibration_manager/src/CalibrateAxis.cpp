@@ -44,9 +44,9 @@ CalibrateAxis::CalibrateAxis(const rclcpp::NodeOptions &options) : Node("calibra
 	mRoverStatusSub = this->create_subscription<rex_interfaces::msg::RoverStatus>(
 		RosCanConstants::RosTopics::mqtt_rover_status,
 		qos, std::bind(&CalibrateAxis::handleRoverStatus, this, std::placeholders::_1));
-	mBatteryInfoSub = this->create_subscription<rex_interfaces::msg::BatteryInfo>(
-		RosCanConstants::RosTopics::can_battery_info,
-		qos, std::bind(&CalibrateAxis::handleBatteryInfo, this, std::placeholders::_1));
+	mBlackMushroomSub = this->create_subscription<rex_interfaces::msg::BlackMushroom>(
+		RosCanConstants::RosTopics::can_black_mushroom,
+		qos, std::bind(&CalibrateAxis::handleBlackMushroom, this, std::placeholders::_1));
 
 	mFrameSender = this->create_timer(
 		std::chrono::milliseconds(mIntParams[CALIBRATION_MESSAGE_SEND_PERIOD_MS]),
@@ -182,7 +182,7 @@ void CalibrateAxis::handleCalibrateAxis(const rex_interfaces::msg::CalibrateAxis
 		RCLCPP_ERROR(this->get_logger(), "Current RoverStatus does not allow calibration.");
 		return;
 	}
-	if (!mLastBatteryInfo || mLastBatteryInfo->hotswap_status & rex_interfaces::msg::BatteryInfo::DRIVE_STOP)
+	if (!mLastBlackMushroom || isBlackMushroomPressed(mLastBlackMushroom))
 	{
 		RCLCPP_ERROR(this->get_logger(), "Black mushroom enganed (or status unknown), calibration not permitted.");
 		return;
@@ -364,16 +364,16 @@ void CalibrateAxis::handleRoverStatus(const rex_interfaces::msg::RoverStatus::Co
 	mLastRoverStatus = msg;
 }
 
-void CalibrateAxis::handleBatteryInfo(const rex_interfaces::msg::BatteryInfo::ConstSharedPtr &msg)
+void CalibrateAxis::handleBlackMushroom(const rex_interfaces::msg::BlackMushroom::ConstSharedPtr &msg)
 {
-	const bool wasBlackMushroomPressed = mLastBatteryInfo && isBlackMushroomPressed(mLastBatteryInfo);
+	const bool wasBlackMushroomPressed = mLastBlackMushroom && isBlackMushroomPressed(mLastBlackMushroom);
 	const bool isBlackMushroomPressedNow = isBlackMushroomPressed(msg);
 	// Black mushroom pressed
 	if (!wasBlackMushroomPressed && isBlackMushroomPressedNow)
 	{
 		modeNothing();
 	}
-	mLastBatteryInfo = msg;
+	mLastBlackMushroom = msg;
 }
 
 // ######################### MODES #########################
@@ -546,7 +546,7 @@ rex_interfaces::msg::VescMotorCommand CalibrateAxis::frameSetVelocity(VESC_Id_t 
 void CalibrateAxis::sendFrame()
 {
 	if (!isCalibrationAllowedByRoverStatus(mLastRoverStatus) ||
-		!mLastBatteryInfo || isBlackMushroomPressed(mLastBatteryInfo))
+		!mLastBlackMushroom || isBlackMushroomPressed(mLastBlackMushroom))
 		return;
 	if (mMode != Mode::Nothing)
 	{
@@ -641,9 +641,9 @@ void CalibrateAxis::lockMotor(VESC_Id_t vescID)
 	}
 }
 
-bool CalibrateAxis::isBlackMushroomPressed(const rex_interfaces::msg::BatteryInfo::ConstSharedPtr &msg)
+bool CalibrateAxis::isBlackMushroomPressed(const rex_interfaces::msg::BlackMushroom::ConstSharedPtr &msg)
 {
-	return msg->hotswap_status & rex_interfaces::msg::BatteryInfo::DRIVE_STOP;
+	return msg->pressed;
 }
 
 bool CalibrateAxis::isCalibrationAllowedByRoverStatus(const rex_interfaces::msg::RoverStatus::ConstSharedPtr &msg) const

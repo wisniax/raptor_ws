@@ -1,13 +1,13 @@
 # Can Bridge
 
-The `can_bridge` package serves as the central communication bridge for the Rex 
-robot, integrating the **ROS 2** system with the **CAN bus**. It is responsible 
+The `can_bridge` package serves as the central communication bridge for the Rex
+robot, integrating the **ROS 2** system with the **CAN bus**. It is responsible
 for translating high-level control commands into the VESC protocol and aggregating
 telemetry data from motors and sensors.
 
 ## System Architecture
 
-The package utilizes a **modular architecture (Composable Nodes)**. 
+The package utilizes a **modular architecture (Composable Nodes)**.
 The logic is distributed across eight independent components, providing process
 isolation and enabling flexible thread configuration (for future multi-threading
 implementations).
@@ -20,9 +20,9 @@ implementations).
 
 ### Status Components (Forwarders)
 *   **VescStatusHandler**: Aggregates raw status frames from the CAN bus and publishes collective motor telemetry (RPM, current, temperature, position).
-*   **BatteryInfoForwarder**: Forwards power supply and safety data from the onboard BMS (Battery Management System).
+*   **BatteryHotswapForwarder**: Forwards power supply and safety data from the onboard BMS (Battery Management System).
 *   **SamplerStatusForwarder**: Forwards scientific measurement results (pH, weight, distance).
-*   **StatusMessage**: Transmits ROS connection status and operation mode information to the electronics on the CAN bus. 
+*   **StatusMessage**: Transmits ROS connection status and operation mode information to the electronics on the CAN bus.
 
 ---
 
@@ -36,18 +36,19 @@ implementations).
 | **ROS > CAN** | `mqtt_sampler_control`| `rex_interfaces/msg/SamplerControl`     | Sampling system control commands.      |
 | **CAN > ROS** | `can_vesc_status` | `rex_interfaces/msg/VescStatus`         | Motor telemetry.                       |
 | **CAN > ROS** | `can_battery_info` | `rex_interfaces/msg/BatteryInfo`        | Voltage, current, and BMS status.      |
+| **CAN > ROS** | `can_hotswap_info` | `rex_interfaces/msg/HotswapInfo`        | Hotswap status, battery numbers & state, efuse. |
 | **CAN > ROS** | `can_sampler_status` | `rex_interfaces/msg/SamplerFeedback`    | Scientific sensor measurement results. |
 | **Hardware**  | `can_raw_TX` / `RX` | `can_msgs/msg/Frame`                    | Raw physical bus interface.            |
 
 ---
 
-## Safety Logic 
+## Safety Logic
 
 The bridge acts as the primary safety filter. All control frames are processed based on the bitmask of the `control_mode` field:
 
 ### Critical States
 *   **ESTOP (RoverStatus)**: Immediate control cutoff for all nodes and transmission of a `0.0A` command to the drives.
-*   **DRIVE_STOP (BatteryInfo)**: Activation of the physical "black mushroom" emergency button. Immediate control cutoff across all nodes.
+*   **BLACK_MUSHROOM (HotswapInfo -> HotswapStatus)**: Activation of the physical "black mushroom" emergency button. Immediate control cutoff across all nodes.
 
 ### Mode Gating
 
