@@ -58,6 +58,7 @@ add_library(manipulator_control_component SHARED src/ManipulatorControl.cpp)
 add_library(sampler_status_forwarder_component SHARED src/SamplerStatusForwarder.cpp)
 add_library(sampler_control_component SHARED src/SamplerControl.cpp)
 add_library(battery_hotswap_forwarder_component SHARED src/BatteryHotswapForwarder.cpp)
+add_library(imu_orientation_forwarder_component SHARED src/ImuOrientationForwarder.cpp)
 add_library(config_control_component SHARED src/ConfigControl.cpp)
 add_library(can_hotplug_component SHARED src/CanHotplug.cpp)
 
@@ -68,6 +69,7 @@ target_link_libraries(manipulator_control_component can_bridge_common)
 target_link_libraries(sampler_status_forwarder_component can_bridge_common)
 target_link_libraries(sampler_control_component can_bridge_common)
 target_link_libraries(battery_hotswap_forwarder_component can_bridge_common)
+target_link_libraries(imu_orientation_forwarder_component can_bridge_common)
 target_link_libraries(config_control_component can_bridge_common)
 target_link_libraries(can_hotplug_component can_bridge_common)
 
@@ -135,6 +137,15 @@ ament_target_dependencies(battery_hotswap_forwarder_component
         rex_interfaces
         ros_constants
         )
+ament_target_dependencies(imu_orientation_forwarder_component
+        rclcpp
+        rclcpp_components
+        std_msgs
+        std_srvs
+        can_msgs
+        rex_interfaces
+        ros_constants
+        )
 ament_target_dependencies(config_control_component
         rclcpp
         rclcpp_components
@@ -184,6 +195,11 @@ rclcpp_components_register_node(
         battery_hotswap_forwarder_component
         PLUGIN "BatteryHotswapForwarder"
         EXECUTABLE battery_hotswap_forwarder
+)
+rclcpp_components_register_node(
+        imu_orientation_forwarder_component
+        PLUGIN "ImuOrientationForwarder"
+        EXECUTABLE imu_orientation_forwarder
 )
 rclcpp_components_register_node(
         config_control_component
@@ -241,6 +257,13 @@ install(TARGETS sampler_control_component
 ament_export_targets(export_battery_hotswap_forwarder_component)
 install(TARGETS battery_hotswap_forwarder_component
         EXPORT export_battery_hotswap_forwarder_component
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin
+        )
+ament_export_targets(export_imu_orientation_forwarder_component)
+install(TARGETS imu_orientation_forwarder_component
+        EXPORT export_imu_orientation_forwarder_component
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib
         RUNTIME DESTINATION bin

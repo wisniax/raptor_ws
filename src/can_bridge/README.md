@@ -8,7 +8,7 @@ telemetry data from motors and sensors.
 ## System Architecture
 
 The package utilizes a **modular architecture (Composable Nodes)**.
-The logic is distributed across eight independent components, providing process
+The logic is distributed across nine independent components, providing process
 isolation and enabling flexible thread configuration (for future multi-threading
 implementations).
 
@@ -21,6 +21,7 @@ implementations).
 ### Status Components (Forwarders)
 *   **VescStatusHandler**: Aggregates raw status frames from the CAN bus and publishes collective motor telemetry (RPM, current, temperature, position).
 *   **BatteryHotswapForwarder**: Forwards power supply and safety data from the onboard BMS (Battery Management System).
+*   **ImuOrientationForwarder**: Forwards orientation (quaternion) telemetry from the IMU boards (VescGyro, CAN IDs `0xB0`–`0xB3`), decoded from `STATUS_12` frames.
 *   **SamplerStatusForwarder**: Forwards scientific measurement results (pH, weight, distance).
 *   **StatusMessage**: Transmits ROS connection status and operation mode information to the electronics on the CAN bus.
 
@@ -37,6 +38,7 @@ implementations).
 | **CAN > ROS** | `can_vesc_status` | `rex_interfaces/msg/VescStatus`         | Motor telemetry.                       |
 | **CAN > ROS** | `can_battery_info` | `rex_interfaces/msg/BatteryInfo`        | Voltage, current, and BMS status.      |
 | **CAN > ROS** | `can_hotswap_info` | `rex_interfaces/msg/HotswapInfo`        | Hotswap status, battery numbers & state, efuse. |
+| **CAN > ROS** | `can_imu_orientation` | `rex_interfaces/msg/ImuOrientation`  | Orientation (quaternion) from the IMU boards. |
 | **CAN > ROS** | `can_sampler_status` | `rex_interfaces/msg/SamplerFeedback`    | Scientific sensor measurement results. |
 | **Hardware**  | `can_raw_TX` / `RX` | `can_msgs/msg/Frame`                    | Raw physical bus interface.            |
 
@@ -60,7 +62,7 @@ frames, which are currently passed through regardless of the mode (workaround).
 
 ## Launching
 
-The entire system is launched using a single launch file, which initializes 8 independent processes/components:
+The entire system is launched using a single launch file, which initializes 9 independent processes/components:
 
 ```bash
 ros2 launch can_bridge can_bridge.yaml
